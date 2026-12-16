@@ -3,9 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bordfodbold">
 <meta name="theme-color" content="#145c34" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e3a22" media="(prefers-color-scheme: dark)">
@@ -101,7 +98,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .selw span{font-size:14px;color:var(--mut)}
 .selw select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--ink);font:600 17px Barlow,sans-serif;min-height:50px;padding-right:28px;width:100%;text-align:right;text-align-last:right;cursor:pointer}
 .selw::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:translateY(-70%) rotate(45deg);pointer-events:none}
-.selw:focus-within{border-color:var(--acc)}
+.selw select:focus,.psel select:focus{outline:none}.selw:has(select:focus-visible),.psel select:focus-visible{border-color:var(--acc)}
 .selw select option,.selw select optgroup{color:#161616;background:#fff}
 .lb{display:grid;gap:6px}
 .lr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:56px;font-weight:500}
@@ -110,7 +107,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .lr .tr{grid-column:2/4;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.lr .tr i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .nt{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}.nt small{font-weight:400;font-size:12px;color:var(--mut);line-height:1.25;margin-top:1px}
 .lr .v small.u{display:block;margin:2px 0 0;font-size:12px}
-.sheet{overscroll-behavior:contain;position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{overscroll-behavior:contain;position:fixed;inset:0;background:linear-gradient(transparent var(--hh),rgba(0,0,0,.55) var(--hh));display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .sheet[hidden]{display:none}
 .sbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 10px}
 .sbox.drag{transition:none}.sbox.snap{transition:transform .2s ease}
@@ -212,6 +209,7 @@ details.fold{margin-top:22px;border-top:1px solid var(--line)}details.fold summa
 .stk{display:grid}.stk>span{grid-area:1/1}.stk .off{visibility:hidden}
 .lst{position:relative;margin-top:20px;height:66px}.lst b,.lst small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch2{position:absolute;left:12px;top:-12px;margin:0;box-shadow:0 0 0 3px var(--bg)}
 .fd{min-height:157px}.fd0{display:block;min-height:161px;padding-top:8px}.fd li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;height:52px}.fd li b,.fd li small{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fd li .ch{grid-column:2;grid-row:1/3;margin:0}
+.dim header{background:color-mix(in srgb,var(--felt) 45%,#000)}.dim header>*{opacity:.45}
 .nb{white-space:nowrap}
 .tm.b .av{color:#161616}.tm{display:flex;flex-direction:column}.tm .sc{margin-top:auto}
 @media(prefers-reduced-motion:reduce){.sc.pop{animation:none}}
@@ -489,8 +487,8 @@ function renderMatch(){const m=openM.startsWith('live:')?liveM(openM.slice(5)):m
   const r={...DEF,...(m.rules||rules)},q=mScore(m),d=new Date(m.live?m.start||m.at:m.at),G=m.g||[],TG=G.filter(g=>!XT.includes(g.t)),B=brk(m,r),w=q.a>q.b?'a':q.b>q.a?'b':'';
   let run={a:0,b:0};
   const list=m.imp?`<p class="hint">Importeret fra det gamle ark, så rækkefølgen af målene kendes ikke. ${TG.filter(g=>g.t==='normal').length} almindelige mål.</p>${G.some(g=>g.t!=='normal')?`<ol class="gl">${G.filter(g=>g.t!=='normal').map(g=>{const[a,b]=gtxt(m,g,r);return`<li><span class="sc"><span class="dot" style="${XT.includes(g.t)?'background:transparent;box-shadow:inset 0 0 0 2px var(--mut)':g.c==='a'?'background:var(--wht);box-shadow:0 0 0 1px var(--mut)':'background:var(--red)'}"></span></span><span>${a}<small>${b}</small></span></li>`}).join('')}</ol>`:''}`
-    :G.length?`<div class="strip" role="img" aria-label="Målrækkefølge">${TG.map(g=>`<i class="${g.c==='a'?'w':''}"></i>`).join('')}</div><p class="hint" style="margin:0">Hver firkant er et mål, venstre er først. Rød = Rød scorer, hvid = Hvid scorer.</p>
-    <ol class="gl">${G.map(g=>{const xt=XT.includes(g.t);if(!xt){if(g.c==='b')run.a++;else run.b++}const[a,b]=gtxt(m,g,r);return`<li><span class="sc">${xt?'<span class="dot" style="background:transparent;box-shadow:inset 0 0 0 2px var(--mut)"></span>':`<span class="dot" style="${g.c==='a'?'background:var(--wht);box-shadow:0 0 0 1px var(--mut)':'background:var(--red)'}"></span>${run.a}–${run.b}`}</span><span>${a}<small>${b}</small></span></li>`}).join('')}</ol>`:'<p class="hint">Ingen mål registreret mål for mål.</p>';
+    :G.length?`<div class="strip" role="img" aria-label="Målrækkefølge">${TG.map(g=>`<i class="${g.c==='a'?'w':''}"></i>`).join('')}</div><p class="hint" style="margin:0">Hver firkant er et mål, første mål til venstre.${m.live?' Listen viser det seneste mål øverst.':''}</p>
+    <ol class="gl">${G.map(g=>{const xt=XT.includes(g.t);if(!xt){if(g.c==='b')run.a++;else run.b++}const[a,b]=gtxt(m,g,r);return`<li><span class="sc">${xt?'<span class="dot" style="background:transparent;box-shadow:inset 0 0 0 2px var(--mut)"></span>':`<span class="dot" style="${g.c==='a'?'background:var(--wht);box-shadow:0 0 0 1px var(--mut)':'background:var(--red)'}"></span>${run.a}–${run.b}`}</span><span>${a}<small>${b}</small></span></li>`})[m.live?'reverse':'slice']().join('')}</ol>`:'<p class="hint">Ingen mål registreret mål for mål.</p>';
   const pr=id=>{const b=B[id];if(m.live){b.sum-=b.l;b.l=0}f=(m.fri||[]).includes(id),act=+(m.push?.[id])||0,t=m.a.includes(id)?'a':'b',parts=[];
     if(b.n)parts.push(`${b.n} mål imod × ${r.normal}`);for(const[k,c]of Object.entries(b.sp))parts.push(`${TYPES[k]} ${c}× ${r[k]}`);for(const[k,c]of Object.entries(b.xt))parts.push(`${TYPES[k]} ${c}× ${r[k]}`);if(b.l)parts.push(`Taberstraf ${b.l}`);
     const base=m.imp?(m.calc?.[id]??act):(m.calc?.[id]??b.sum);if(m.live)return`<div class="br"><div class="t"><span class="pn"><span class="dot" style="background:${t==='a'?'var(--red)':'var(--wht);box-shadow:0 0 0 1px var(--mut)'}"></span>${av(id)}${esc(nm(id))}</span><b>${b.sum}</b></div><small>${parts.join(' · ')||'Ingen endnu'}</small></div>`;
@@ -528,7 +526,7 @@ function render(){const v=(location.hash||'#kamp').slice(1);const view=v==='regl
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
   document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));
   renderKamp();renderOversigt();renderNews();renderTrash();if(document.activeElement?.closest?.('#rules')==null)renderRegler();syncLock()}
-function syncLock(){const on=!$('#sheet').hidden,b=document.body;if(on===!!syncLock.on)return;
+function syncLock(){const on=!$('#sheet').hidden,b=document.body;if(on===!!syncLock.on)return;document.documentElement.classList.toggle('dim',on);
   if(on){syncLock.y=window.scrollY;syncLock.on=true;Object.assign(b.style,{position:'fixed',top:-syncLock.y+'px',left:'0',right:'0',width:'100%'})}
   else{syncLock.on=false;Object.assign(b.style,{position:'',top:'',left:'',right:'',width:''});window.scrollTo(0,syncLock.y||0)}}
 function closeSheet(){openP=null;openE=null;openPE=null;openM=null;openK=null;$('#sheet').hidden=true;syncLock();const b=document.querySelector(`[data-pl="${CSS.escape(closeSheet.from||'')}"]`);if(b)b.focus({preventScroll:true})}
@@ -609,7 +607,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='addP')return;e.pr
   if(Object.values(players).some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' findes allerede');return}
   if(!st){toast('Ikke forbundet');return}const id='p'+uid();
   try{await st.addPlayer(id,{name:n,at:Date.now()});setKamp.clr=true;players[id]={name:n};if(sel.a.length<2)sel.a.push(id);else if(sel.b.length<2)sel.b.push(id);saveSel();render();setTimeout(()=>$('#pname')?.focus(),0)}catch(err){toast('Kunne ikke tilføje')}});
-document.addEventListener('change',async e=>{if(e.target.id==='met'){met=e.target.value;render()}
+document.addEventListener('change',async e=>{if(e.target.id==='met'){met=e.target.value;if(matchMedia('(pointer:coarse)').matches)e.target.blur();render()}
   if(e.target.dataset?.er){const o=e.target.dataset.er,v=e.target.value;if(v===o)delete ov.eR[o];else ov.eR[o]=v;render();document.querySelector(`[data-er="${CSS.escape(o)}"]`)?.focus();return}
   if(e.target.id==='photoIn'){const f=e.target.files&&e.target.files[0],id=openP;if(!f||!id||!st)return;try{const u=await shrink(f);players[id]={...players[id],photo:u};await st.setPhoto(id,u);toast('Billedet er gemt');render()}catch(err){toast('Billedet kunne ikke bruges')}}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='mxD')ov.mx.d=t.value;if(t.dataset&&t.dataset.sc){const n=parseInt(t.value,10);B(t.dataset.sc)[t.dataset.k]=Number.isFinite(n)&&n>=0?n:0;if(t.dataset.sc==='d')saveDraft()}});
