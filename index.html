@@ -137,6 +137,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,monospace;border:2px solid var(--
 #snack{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;gap:10px;align-items:center;width:max-content;max-width:calc(100% - 24px);z-index:20}
 #snack[hidden]{display:none}#snack button{background:var(--acc);color:#fff;min-height:40px}
 .trash .m{opacity:.85}
+.idea{display:grid;gap:8px}.idea textarea{font:16px/1.4 Barlow,sans-serif}.idea input{min-height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink);font:16px Barlow,sans-serif}
 .fd{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}.fd li{padding:7px 0 6px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.3}.fd li:last-child{border-bottom:0}
 .fd li b{display:block;font-weight:600}.fd li small{color:var(--mut)}.fd li:not(:first-child){opacity:.7}
 .fd .ch{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--red);color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
@@ -200,9 +201,15 @@ button.kv:disabled{opacity:1;cursor:default}button.kv:disabled .cv{visibility:hi
     <div id="mfilter"></div>
     <div id="mlist"></div>
     <div class="bar" id="more"></div>
+    <div class="bar"><button id="ideaGo">Har du en idé til appen? Foreslå en forbedring</button></div>
   </section>
   <div id="sheet" class="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sname"><div id="sbody"></div></div></div>
   <section id="v-mere">
+    <h2 id="ideaH">Foreslå en forbedring</h2>
+    <p class="hint">Mangler appen noget, eller driller noget? Skriv det her. Tobias og Claude læser alle forslag.</p>
+    <form id="ideaF" class="idea"><textarea id="ideaTx" rows="3" maxlength="1000" placeholder="Fx: Det ville være fedt, hvis …" aria-labelledby="ideaH"></textarea>
+    <input id="ideaName" maxlength="40" placeholder="Dit navn (valgfrit)" autocomplete="name" aria-label="Dit navn (valgfrit)">
+    <div class="bar" style="margin:0"><button class="go" id="ideaSend">Send forslag</button></div></form>
     <h2>Armbøjningsregler</h2>
     <p class="hint">Gælder for nye kampe. Gemte kampe beholder det antal, de blev gemt med.</p>
     <div class="rules" id="rules"></div>
@@ -511,6 +518,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     const pid=openP,prev=mxStats()[pid]?.mx||0;await st.addMax(uid(),pid,n,Math.min(at,Date.now()));openMX=false;ov.mx={};toast(n>prev&&prev?'Ny rekord! '+n+' i træk':'Max gemt');render();return}
   if(b.dataset.mxdel){const k='x'+b.dataset.mxdel;if(armed!==k){armed=k;render();return}armed=null;if(st)await st.delMax(b.dataset.mxdel);toast('Målingen er slettet');render();return}
   if(b.dataset.news!=null){newsI++;renderNews();newsTick();return}
+  if(b.id==='ideaGo'){location.hash='#mere';setTimeout(()=>{$('#ideaH')?.scrollIntoView({behavior:'smooth'});$('#ideaTx')?.focus()},50);return}
   if(b.dataset.pk){openK=openK===b.dataset.pk?null:b.dataset.pk;render();$(`[data-pk="${b.dataset.pk}"]`)?.focus();return}
   if(b.id==='sClose'){closeSheet();return}
   if(b.id==='sMatches'){pf=openP;showN=10;openP=null;render();$('#mhead').scrollIntoView({behavior:'smooth'});return}
@@ -588,6 +596,9 @@ function impCheck(){const out=$('#impOut');impData=null;
   ${ms.length?'<div class="bar"><button class="go" id="impGo">Importér '+ms.length+' kampe</button></div>':''}</div>`}
 async function impGo(b){if(!impData||!st){toast('Ikke forbundet');return}b.disabled=true;
   try{await st.importData(impData);toast(impData.matches.length+' kampe importeret');impData=null;$('#impTx').value='';$('#impOut').innerHTML='';location.hash='#oversigt'}catch(e){b.disabled=false;toast('Import fejlede. Prøv igen.')}}
+$('#ideaName').value=ls.get('bf-name','');
+$('#ideaF').addEventListener('submit',async e=>{e.preventDefault();const t=$('#ideaTx').value.trim(),n=$('#ideaName').value.trim();if(!t){toast('Skriv dit forslag først');$('#ideaTx').focus();return}
+  if(!st||!st.addIdea){toast('Ikke forbundet');return}ls.set('bf-name',n);try{await st.addIdea(uid(),t,n);$('#ideaTx').value='';toast('Tak! Forslaget er sendt')}catch(err){toast('Kunne ikke sende. Prøv igen.')}});
 render();
 
 const setP=list=>{const p={};list.forEach(([id,x])=>{if(x&&x.name)p[id]={name:String(x.name),...(typeof x.photo==='string'&&PH.test(x.photo)?{photo:x.photo}:{})}});players=p;loaded.p=true};
@@ -619,7 +630,7 @@ if(GAS||REMOTE){
     while(Q.length){try{await run(Q[0].fn,...Q[0].a)}catch(e){busy=false;stat('Ingen forbindelse. Prøver igen…');setTimeout(flush,5000);return}Q.shift();ls.set('bf-q',Q)}
     busy=false;stat();pull()};
   const go=(fn,...a)=>{const op={fn,a};Q.push(op);ls.set('bf-q',Q);local(op);flush();return Promise.resolve()};
-  st={addPlayer:(id,d)=>go('addPlayer',id,d.name),saveMatch:(id,d)=>go('saveMatch',id,JSON.stringify(d)),delMatch:id=>go('delMatch',id),updateMatch:(id,d)=>go('updateMatch',id,JSON.stringify(d)),setPhoto:(id,u)=>go('setPhoto',id,u),saveRules:r=>go('saveRules',JSON.stringify(r)),importData:d=>go('importData',JSON.stringify(d)),addMax:(id,p,n,at)=>go('addMax',id,p,n,at),delMax:id=>go('delMax',id),setLive:(id,d)=>run('setLive',id,JSON.stringify(d)),endLive:(id,mid)=>run('endLive',id,mid||'')};
+  st={addPlayer:(id,d)=>go('addPlayer',id,d.name),saveMatch:(id,d)=>go('saveMatch',id,JSON.stringify(d)),delMatch:id=>go('delMatch',id),updateMatch:(id,d)=>go('updateMatch',id,JSON.stringify(d)),setPhoto:(id,u)=>go('setPhoto',id,u),saveRules:r=>go('saveRules',JSON.stringify(r)),importData:d=>go('importData',JSON.stringify(d)),addMax:(id,p,n,at)=>go('addMax',id,p,n,at),delMax:id=>go('delMax',id),addIdea:(id,t,n)=>run('addIdea',id,t,n),setLive:(id,d)=>run('setLive',id,JSON.stringify(d)),endLive:(id,mid)=>run('endLive',id,mid||'')};
   const lpull=()=>run('getLive').then(x=>{const r=setLives(x);if(r.ended)pull();else if(r.changed)render()}).catch(()=>{});lpull();
   setInterval(()=>{if(!document.hidden)lpull()},5000);if(draft)liveSync();
   if(base)apply(base);
@@ -631,7 +642,7 @@ if(GAS||REMOTE){
   clearTimeout(tm);
   if(!db){$('#st').textContent='Ikke forbundet. Log ind på claude.ai';return}
   $('#st').textContent='Delt med alle';
-  st={addPlayer:(id,d)=>db.collection('players').doc(id).set(d),saveMatch:(id,d)=>db.collection('matches').doc(id).set(d),delMatch:id=>db.collection('matches').doc(id).delete(),updateMatch:(id,d)=>db.collection('matches').doc(id).set(d),setPhoto:(id,u)=>db.collection('players').doc(id).set({name:players[id]?.name||'?',at:Date.now(),photo:u}),addMax:(id,p,n,at)=>db.collection('maxes').doc(id).set({p,n,at}),setLive:(id,d)=>db.collection('live').doc(id).set({...d,upd:Date.now()}),endLive:(id,mid)=>mid?db.collection('live').doc(id).set({ended:mid,upd:Date.now()}):db.collection('live').doc(id).delete(),delMax:id=>db.collection('maxes').doc(id).delete(),saveRules:r=>db.doc('config/rules').set(r),importData:async d=>{for(const p of d.players)await db.collection('players').doc(p.id).set({name:p.name,at:Date.now()});for(const m of d.matches){await db.collection('matches').doc(m.id).set(m);await new Promise(r=>setTimeout(r,150))}}};
+  st={addPlayer:(id,d)=>db.collection('players').doc(id).set(d),saveMatch:(id,d)=>db.collection('matches').doc(id).set(d),delMatch:id=>db.collection('matches').doc(id).delete(),updateMatch:(id,d)=>db.collection('matches').doc(id).set(d),setPhoto:(id,u)=>db.collection('players').doc(id).set({name:players[id]?.name||'?',at:Date.now(),photo:u}),addMax:(id,p,n,at)=>db.collection('maxes').doc(id).set({p,n,at}),addIdea:(id,text,name)=>db.collection('ideas').doc(id).set({text,name,at:Date.now()}),setLive:(id,d)=>db.collection('live').doc(id).set({...d,upd:Date.now()}),endLive:(id,mid)=>mid?db.collection('live').doc(id).set({ended:mid,upd:Date.now()}):db.collection('live').doc(id).delete(),delMax:id=>db.collection('maxes').doc(id).delete(),saveRules:r=>db.doc('config/rules').set(r),importData:async d=>{for(const p of d.players)await db.collection('players').doc(p.id).set({name:p.name,at:Date.now()});for(const m of d.matches){await db.collection('matches').doc(m.id).set(m);await new Promise(r=>setTimeout(r,150))}}};
   try{const u=await window.claude.use('user');me=u?await u.id():null}catch(e){}
   const fail=()=>{$('#st').textContent='Forbindelsesfejl'};
   db.collection('players').onSnapshot(s=>{setP(s.docs.map(d=>[d.id,d.data()]));render()},fail);
