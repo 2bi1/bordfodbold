@@ -555,9 +555,9 @@ function renderKamp(){
 function inPer(t){if(per==='alle')return true;const d=new Date(),s=new Date(d.getFullYear(),d.getMonth(),d.getDate());
   if(per==='uge'){const k=(s.getDay()+6)%7;s.setDate(s.getDate()-k)}if(per==='maaned')s.setDate(1);return t>=s.getTime()}
 const mScore=m=>m.g&&m.g.length?score(m.g):{a:+m.sa||0,b:+m.sb||0};
-let lives={},liveSent=null,liveT=null,met='pts',pf=null,openMX=false,maxes=[],showN=10,openP=null,impData=null;
+let lives={},liveSent=null,liveT=null,met='wr',pf=null,openMX=false,maxes=[],showN=10,openP=null,impData=null;
 const METS=['pts','ppk','mx','mxg','push','avg','wr','w','gate','own','keeper','egg','bolle','jubel','n'];
-const MG=[['g_res',['pts','ppk','wr','w','n','egg']],['g_push',['push','avg','mx','mxg']],['g_mis',['gate','own','keeper','bolle','jubel']]];
+const MG=[['g_res',['wr','pts','ppk','w','n','egg']],['g_push',['push','avg','mx','mxg']],['g_mis',['gate','own','keeper','bolle','jubel']]];
 const f1=v=>(Math.round(v*10)/10).toLocaleString(LOC());
 const pmax=id=>maxes.filter(x=>x.p===id).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
 const dFull=t=>new Date(t).toLocaleDateString(LOC(),{day:'numeric',month:'short',year:'numeric'});
