@@ -823,6 +823,12 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
+const VER='19';
+/* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
+if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+  const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
+    const k='bf-vtry',last=JSON.parse(sessionStorage.getItem(k)||'{}');if(m&&m[1]!==VER&&(force||!busy())&&!(last.v===m[1]&&Date.now()-last.t<12e4)){sessionStorage.setItem(k,JSON.stringify({v:m[1],t:Date.now()}));location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+location.hash)}}catch(e){}};
+  vc(true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)vc(true)});setInterval(()=>{if(!document.hidden)vc(false)},5*6e4)}
 if(GAS||REMOTE){
   /* Google Apps Script: data i et Google Sheet. Alt gemmes lokalt med det samme og sendes i baggrunden. */
   const run=GAS?(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a))
