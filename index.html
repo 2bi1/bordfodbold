@@ -462,7 +462,9 @@ function liveSync(){if(liveSent&&liveSent!==(draft?.lid||null)){const d=liveSync
   liveSync.mid=null;liveSent=cur;
   if(draft)st.setLive(draft.lid,{a:draft.a,b:draft.b,g:draft.g,start:draft.start}).catch(()=>{})},120)}
 const myEnded=new Set();
-const liveList=()=>Object.entries(lives).filter(([id,l])=>!l.ended&&+l.upd>Date.now()-30*6e4&&l.a&&l.b&&Array.isArray(l.g)&&id!==draft?.lid).sort((x,y)=>y[1].upd-x[1].upd);
+/* En LIVE-kamp vises ikke, hvis den er gemt (samme starttid), hvis den har været stille i 10 min, eller hvis den har været slut i over 2 min uden at blive gemt. */
+const liveDone=l=>{const q=score(l.g),T=+rules.target||10;return Math.max(q.a,q.b)>=T&&Math.abs(q.a-q.b)>=2};
+const liveList=()=>Object.entries(lives).filter(([id,l])=>!l.ended&&l.a&&l.b&&Array.isArray(l.g)&&id!==draft?.lid&&+l.upd>Date.now()-10*6e4&&!(liveDone(l)&&+l.upd<Date.now()-2*6e4)&&!(l.start&&matches.some(m=>+m.start===+l.start))).sort((x,y)=>y[1].upd-x[1].upd);
 const liveM=id=>{const l=lives[id];return l?{id:'live:'+id,live:true,at:l.upd,start:l.start,a:l.a,b:l.b,g:l.g}:null};
 function liveCards(){return liveList().map(([id,l])=>{const q=score(l.g),last=l.g[l.g.length-1],m=liveM(id);
   return`<button class="lv" data-md="live:${esc(id)}"><span class="lh"><b>LIVE</b><span>${tt('startedAt',new Date(l.start||l.upd).toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit'}))}</span></span>
@@ -824,7 +826,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='20';
+const VER='21';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
