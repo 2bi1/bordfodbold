@@ -815,6 +815,9 @@ function applyLang(){const h=document.documentElement;h.lang=lang;
 setSt('connecting');applyLang();
 document.querySelector('.lang').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===lang)return;e.stopPropagation();
   lang=b.dataset.lang;ls.set('bf-lang',lang);applyLang();setKamp.h=null;renderNews.k=null;if(impData)impCheck();if(!$('#snack').hidden)$('#snack').hidden=true;render()});
+/* Hold skærmen tændt, mens appen er åben og synlig (iPhone: iOS 16.4+, i hjemskærm-appen iOS 18.4+). */
+{let wl=null;const wake=async()=>{if(!navigator.wakeLock||document.hidden||wl)return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}};
+  wake();document.addEventListener('visibilitychange',wake);document.addEventListener('click',wake,{passive:true});document.addEventListener('touchend',wake,{passive:true})}
 $('#ideaName').value=ls.get('bf-name','');
 $('#ideaF').addEventListener('submit',async e=>{e.preventDefault();const t=$('#ideaTx').value.trim(),n=$('#ideaName').value.trim();if(!t){toast(tt('ideaFirst'));$('#ideaTx').focus();return}
   if(!st||!st.addIdea){toast(tt('notConn'));return}ls.set('bf-name',n);try{await st.addIdea(uid(),t,n);$('#ideaTx').value='';toast(tt('ideaSent'))}catch(err){toast(tt('sendFail'))}});
@@ -826,7 +829,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='21';
+const VER='22';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
