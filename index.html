@@ -37,6 +37,7 @@ nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 0;fo
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:960px;margin:auto;overflow-x:clip;padding:14px max(4vw,12px) calc(60px + var(--sb))}
 section{display:none}section.on{display:block}
+#lock{position:fixed;inset:var(--hh) 0 0;z-index:4;background:var(--bg);display:flex;justify-content:center;padding:40px max(4vw,12px)}#lock[hidden]{display:none}#lock form{width:100%;max-width:420px}#lock h2{margin-top:0}#lock input{width:100%;font:inherit;font-size:20px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:6px 0 12px}#lock .go{width:100%}#lockErr{color:var(--redt);min-height:1.5em;margin:8px 0 0}
 section>:first-child,section>:first-child>:first-child{margin-top:0}
 h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:18px 0 8px}
 .hint{color:var(--mut);font-size:14px;margin:4px 0 10px}
@@ -262,7 +263,7 @@ details.fold{margin-top:22px;border-top:1px solid var(--line)}details.fold summa
     <div id="impOut"></div></details>
   </section>
 </main>
-<div id="toast"></div><div id="snack" hidden role="status"><span id="snackT"></span><button id="snackU" data-i18n="undo">Fortryd</button></div><input type="file" id="photoIn" accept="image/*" hidden>
+<div id="lock" hidden><form id="lockF"><h2 data-i18n="lockPh">Holdkode</h2><p class="hint" data-i18n="lockText"></p><input id="lockIn" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" data-i18n-ph="lockPh" data-i18n-al="lockPh"><button class="go" id="lockGo" data-i18n="unlock"></button><p id="lockErr" role="alert"></p></form></div><div id="toast"></div><div id="snack" hidden role="status"><span id="snackT"></span><button id="snackU" data-i18n="undo">Fortryd</button></div><input type="file" id="photoIn" accept="image/*" hidden>
 <script>
 {
 const DEF={normal:6,own:16,keeper:10,gate:10,bolle:3,jubel:3,mult:3,target:10};
@@ -414,7 +415,7 @@ impSkip:[n=>` ${n} ${pl(n,'findes','findes')} allerede og springes over.`,n=>` $
 newPlayers:['Nye spillere: {0}','New players: {0}'],noNewPlayers:['Ingen nye spillere.','No new players.'],impBtn:[n=>`Importér ${n} ${pl(n,'kamp','kampe')}`,n=>`Import ${n} ${pl(n,'match','matches')}`],
 impDone:[n=>`${n} ${pl(n,'kamp','kampe')} importeret`,n=>`${n} ${pl(n,'match','matches')} imported`],impFail:['Import fejlede. Prøv igen.','Import failed. Try again.'],
 ideaFirst:['Skriv dit forslag først','Write your suggestion first'],ideaSent:['Tak! Forslaget er sendt','Thanks! Your suggestion was sent'],sendFail:['Kunne ikke sende. Prøv igen.','Couldn’t send. Try again.'],
-connecting:['Forbinder…','Connecting…'],saving:['Gemmer…','Saving…'],noConn:['Ingen forbindelse','No connection'],retrying:['Ingen forbindelse. Prøver igen…','No connection. Retrying…'],
+connecting:['Forbinder…','Connecting…'],lockText:['Skriv holdkoden. Du får den af Tobias. Det skal kun gøres én gang på denne telefon.','Enter the team code. You get it from Tobias. You only need to do this once on this phone.'],lockPh:['Holdkode','Team code'],unlock:['Lås op','Unlock'],checking:['Tjekker…','Checking…'],wrongCode:['Forkert kode. Prøv igen.','Wrong code. Try again.'],lockedOut:['For mange forkerte forsøg. Prøv igen om 10 minutter.','Too many wrong attempts. Try again in 10 minutes.'],saving:['Gemmer…','Saving…'],noConn:['Ingen forbindelse','No connection'],retrying:['Ingen forbindelse. Prøver igen…','No connection. Retrying…'],
 noConnYet:['Ingen forbindelse endnu…','No connection yet…'],loginClaude:['Ikke forbundet. Log ind på claude.ai','Not connected. Log in to claude.ai'],connErr:['Forbindelsesfejl','Connection error']
 };
 let lang=(()=>{try{const v=JSON.parse(localStorage.getItem('bf-lang'));if(v==='da'||v==='en')return v}catch(e){}return/^(da|nb|nn|no|sv)/i.test(navigator.language||'')?'da':'en'})();
@@ -823,7 +824,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='19';
+const VER='20';let KEY=ls.get('bf-key','');
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
@@ -832,9 +833,13 @@ if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(
 if(GAS||REMOTE){
   /* Google Apps Script: data i et Google Sheet. Alt gemmes lokalt med det samme og sendes i baggrunden. */
   const run=GAS?(fn,...a)=>new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a))
-    :(fn,...a)=>(a.length?fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,a})}):fetch(API+'?fn='+encodeURIComponent(fn),{cache:'no-store'}))
+    :(fn,...a)=>(a.length?fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,a,k:KEY})}):fetch(API+'?fn='+encodeURIComponent(fn)+'&k='+encodeURIComponent(KEY),{cache:'no-store'}))
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{if(!j||!j.ok)throw new Error(j&&j.e||'Fejl');return j.r});
-  let Q=ls.get('bf-q',[]),busy=false,base=ls.get('bf-cache',null);
+  let Q=ls.get('bf-q',[]),busy=false,base=ls.get('bf-cache',null),locked=false;
+  const isKey=e=>/^kode/.test(e&&e.message||''),lock=e=>{locked=true;$('#lock').hidden=false;$('#lockErr').textContent=/spaerret/.test(e.message)?tt('lockedOut'):KEY?tt('wrongCode'):'';stat();if(!$('#sheet').hidden)closeSheet()};
+  $('#lockF').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('#lockIn').value.trim();if(!v)return;const old=KEY;KEY=v;$('#lockGo').disabled=true;$('#lockErr').textContent=tt('checking');
+    try{const x=await run('getAll');ls.set('bf-key',KEY);locked=false;$('#lock').hidden=true;$('#lockIn').value='';base=x;ls.set('bf-cache',x);apply(x);lpull();if(Q.length)flush()}
+    catch(e){if(!isKey(e))KEY=old;$('#lockErr').textContent=isKey(e)?(/spaerret/.test(e.message)?tt('lockedOut'):tt('wrongCode')):tt('noConn')}$('#lockGo').disabled=false});
   const stat=k=>setSt(k||(Q.length?'saving':''));
   const local=op=>{const[a,b]=op.a;
     if(op.fn==='addPlayer'){players[a]={name:String(b)}}
@@ -847,13 +852,13 @@ if(GAS||REMOTE){
     else if(op.fn==='delMax'){maxes=maxes.filter(x=>x.id!==a)}
     else if(op.fn==='importData'){const d=JSON.parse(a);for(const p of d.players)players[p.id]={name:p.name};const h=new Set(matches.map(m=>m.id));for(const m of d.matches)if(!h.has(m.id))matches.push(m);matches.sort((x,y)=>y.at-x.at)}};
   const apply=x=>{if(!x)return;setP(Object.entries(x.players||{}));setM(x.matches||[]);setX(x.maxes);setR(x.rules);Q.forEach(local);stat();render()};
-  const pull=()=>run('getAll').then(x=>{base=x;ls.set('bf-cache',x);apply(x)}).catch(()=>stat('noConn'));
+  const pull=()=>locked?Promise.resolve():run('getAll').then(x=>{base=x;ls.set('bf-cache',x);apply(x)}).catch(e=>isKey(e)?lock(e):stat('noConn'));
   const flush=async()=>{if(busy)return;busy=true;stat();
-    while(Q.length){try{await run(Q[0].fn,...Q[0].a)}catch(e){busy=false;stat('retrying');setTimeout(flush,5000);return}Q.shift();ls.set('bf-q',Q)}
+    while(Q.length){if(locked){busy=false;return}try{await run(Q[0].fn,...Q[0].a)}catch(e){busy=false;if(isKey(e)){lock(e);return}stat('retrying');setTimeout(flush,5000);return}Q.shift();ls.set('bf-q',Q)}
     busy=false;stat();pull()};
   const go=(fn,...a)=>{const op={fn,a};Q.push(op);ls.set('bf-q',Q);local(op);flush();return Promise.resolve()};
   st={addPlayer:(id,d)=>go('addPlayer',id,d.name),saveMatch:(id,d)=>go('saveMatch',id,JSON.stringify(d)),delMatch:id=>go('delMatch',id),updateMatch:(id,d)=>go('updateMatch',id,JSON.stringify(d)),setPhoto:(id,u)=>go('setPhoto',id,u),saveRules:r=>go('saveRules',JSON.stringify(r)),importData:d=>go('importData',JSON.stringify(d)),addMax:(id,p,n,at)=>go('addMax',id,p,n,at),delMax:id=>go('delMax',id),addIdea:(id,t,n)=>run('addIdea',id,t,n),setLive:(id,d)=>run('setLive',id,JSON.stringify(d)),endLive:(id,mid)=>run('endLive',id,mid||'')};
-  const lpull=()=>run('getLive').then(x=>{const r=setLives(x);if(r.ended)pull();else if(r.changed)render()}).catch(()=>{});lpull();
+  const lpull=()=>locked?0:run('getLive').then(x=>{const r=setLives(x);if(r.ended)pull();else if(r.changed)render()}).catch(()=>{});lpull();
   setInterval(()=>{if(!document.hidden)lpull()},5000);if(draft)liveSync();
   if(base)apply(base);
   if(Q.length)flush();else pull();
