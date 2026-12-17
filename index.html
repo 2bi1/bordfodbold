@@ -455,12 +455,13 @@ function calc(m,r){
   return p}
 const saveDraft=()=>{ls.set('bf-draft',draft);liveSync()},saveSel=()=>ls.set('bf-sel',sel);
 
-function liveSync(){clearTimeout(liveT);liveT=setTimeout(()=>{if(!st||!st.setLive)return;
+function liveSync(){if(liveSent&&liveSent!==(draft?.lid||null)){const d=liveSync.mid;myEnded.add(liveSent);if(d&&lives[liveSent])lives[liveSent]={ended:d,upd:Date.now()};else delete lives[liveSent]}clearTimeout(liveT);liveT=setTimeout(()=>{if(!st||!st.setLive)return;
   if(draft&&!draft.lid){draft.lid=uid();ls.set('bf-draft',draft)}
   const cur=draft?draft.lid:null;
   if(liveSent&&liveSent!==cur){const done=liveSync.mid||null;st.endLive(liveSent,done).catch(()=>{});}
   liveSync.mid=null;liveSent=cur;
-  if(draft)st.setLive(draft.lid,{a:draft.a,b:draft.b,g:draft.g,start:draft.start}).catch(()=>{})},400)}
+  if(draft)st.setLive(draft.lid,{a:draft.a,b:draft.b,g:draft.g,start:draft.start}).catch(()=>{})},120)}
+const myEnded=new Set();
 const liveList=()=>Object.entries(lives).filter(([id,l])=>!l.ended&&+l.upd>Date.now()-30*6e4&&l.a&&l.b&&Array.isArray(l.g)&&id!==draft?.lid).sort((x,y)=>y[1].upd-x[1].upd);
 const liveM=id=>{const l=lives[id];return l?{id:'live:'+id,live:true,at:l.upd,start:l.start,a:l.a,b:l.b,g:l.g}:null};
 function liveCards(){return liveList().map(([id,l])=>{const q=score(l.g),last=l.g[l.g.length-1],m=liveM(id);
@@ -485,7 +486,7 @@ function feed(id,l){const r={...DEF,...rules},n=l.g.length;if(!n)return`<span cl
   const seen=feed.seen[id]||0,fresh=seen&&n>seen;feed.seen[id]=n;
   return`<ol class="fd" aria-label="${tt('latestEvents')}">${l.g.map((_,i)=>i).slice(-3).reverse().map((i,k)=>{const e=sTxt(l,i,r);return`<li class="${k===0&&fresh?'new':''}"><b>${e.q} ${esc(e.h)}</b><small>${esc(e.sub)}</small>${e.ch?`<span class="ch">${esc(e.ch)}</span>`:''}</li>`}).join('')}</ol>`}
 feed.seen={};
-function setLives(x){x=x&&typeof x==='object'?x:{};const before=JSON.stringify(lives),endedNow=Object.keys(lives).filter(id=>!lives[id].ended&&(!x[id]||x[id].ended));lives=x;
+function setLives(x){x=x&&typeof x==='object'?x:{};for(const id of myEnded)if(x[id]&&!x[id].ended)delete x[id];const before=JSON.stringify(lives),endedNow=Object.keys(lives).filter(id=>!lives[id].ended&&(!x[id]||x[id].ended));lives=x;
   if(openM&&openM.startsWith('live:')){const id=openM.slice(5);if(lives[id]?.ended){openM=lives[id].ended;toast(tt('matchOver'))}}
   return{changed:before!==JSON.stringify(lives),ended:endedNow.length>0}}
 const agoT=n=>tt('ago',n);
@@ -823,7 +824,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='19';
+const VER='20';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
@@ -852,9 +853,12 @@ if(GAS||REMOTE){
     while(Q.length){try{await run(Q[0].fn,...Q[0].a)}catch(e){busy=false;stat('retrying');setTimeout(flush,5000);return}Q.shift();ls.set('bf-q',Q)}
     busy=false;stat();pull()};
   const go=(fn,...a)=>{const op={fn,a};Q.push(op);ls.set('bf-q',Q);local(op);flush();return Promise.resolve()};
-  st={addPlayer:(id,d)=>go('addPlayer',id,d.name),saveMatch:(id,d)=>go('saveMatch',id,JSON.stringify(d)),delMatch:id=>go('delMatch',id),updateMatch:(id,d)=>go('updateMatch',id,JSON.stringify(d)),setPhoto:(id,u)=>go('setPhoto',id,u),saveRules:r=>go('saveRules',JSON.stringify(r)),importData:d=>go('importData',JSON.stringify(d)),addMax:(id,p,n,at)=>go('addMax',id,p,n,at),delMax:id=>go('delMax',id),addIdea:(id,t,n)=>run('addIdea',id,t,n),setLive:(id,d)=>run('setLive',id,JSON.stringify(d)),endLive:(id,mid)=>run('endLive',id,mid||'')};
-  const lpull=()=>run('getLive').then(x=>{const r=setLives(x);if(r.ended)pull();else if(r.changed)render()}).catch(()=>{});lpull();
-  setInterval(()=>{if(!document.hidden)lpull()},5000);if(draft)liveSync();
+  /* Live-opdateringer sendes én ad gangen i rækkefølge, så en sen opdatering aldrig overskriver kampslut. Kampslut sendes først, når kampen er gemt. */
+  let lc=Promise.resolve();const lq=f=>(lc=lc.then(f,f)).catch(()=>{});
+  st={addPlayer:(id,d)=>go('addPlayer',id,d.name),saveMatch:(id,d)=>go('saveMatch',id,JSON.stringify(d)),delMatch:id=>go('delMatch',id),updateMatch:(id,d)=>go('updateMatch',id,JSON.stringify(d)),setPhoto:(id,u)=>go('setPhoto',id,u),saveRules:r=>go('saveRules',JSON.stringify(r)),importData:d=>go('importData',JSON.stringify(d)),addMax:(id,p,n,at)=>go('addMax',id,p,n,at),delMax:id=>go('delMax',id),addIdea:(id,t,n)=>run('addIdea',id,t,n),setLive:(id,d)=>lq(()=>run('setLive',id,JSON.stringify(d))),endLive:(id,mid)=>lq(async()=>{for(let i=0;i<80&&Q.length;i++)await new Promise(r=>setTimeout(r,250));return run('endLive',id,mid||'')})};
+  const lpull=()=>run('getLive').then(x=>{const r=setLives(x);if(r.ended){pull();setTimeout(pull,2500);setTimeout(pull,6000)}else if(r.changed)render()}).catch(()=>{});
+  /* Hurtig opdatering (hvert 1,5 s), når der er en kamp i gang, ellers hvert 5. s. Næste hentning starter først, når den forrige er færdig. */
+  const lloop=async()=>{if(!document.hidden)await lpull();setTimeout(lloop,liveList().length||(openM||'').startsWith('live:')?1500:5000)};lloop();if(draft)liveSync();
   if(base)apply(base);
   if(Q.length)flush();else pull();
   setInterval(()=>{if(!document.hidden&&!busy)pull()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)Q.length?flush():pull()});
