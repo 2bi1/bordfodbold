@@ -37,6 +37,7 @@ nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 0;fo
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:960px;margin:auto;overflow-x:clip;padding:14px max(4vw,12px) calc(60px + var(--sb))}
 section{display:none}section.on{display:block}
+section>:first-child,section>:first-child>:first-child{margin-top:0}
 h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:18px 0 8px}
 .hint{color:var(--mut);font-size:14px;margin:4px 0 10px}
 .slot{margin-top:6px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:10px;border:2px dashed var(--line);color:var(--mut);font-size:14px;padding:4px 6px;overflow-wrap:anywhere}
@@ -773,7 +774,7 @@ async function shrink(file){const url=await new Promise((ok,no)=>{const r=new Fi
   const Z=160,c=document.createElement('canvas');c.width=c.height=Z;const k=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,Z,Z);
   let q=.8,o=c.toDataURL('image/jpeg',q);while(o.length>45000&&q>.3){q-=.15;o=c.toDataURL('image/jpeg',q)}if(!PH.test(o))throw 0;return o}
 window.addEventListener('hashchange',()=>{armed=null;openMX=false;openP=null;openE=null;openPE=null;openM=null;render();window.scrollTo(0,0)});
-{const h=document.querySelector('header'),f=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');f();if(window.ResizeObserver)new ResizeObserver(f).observe(h)}
+{const h=document.querySelector('header'),f=()=>{const v=Math.ceil(h.getBoundingClientRect().height)+'px';if(f.v!==v){f.v=v;document.documentElement.style.setProperty('--hh',v)}};f();if(window.ResizeObserver)new ResizeObserver(f).observe(h,{box:'border-box'});addEventListener('resize',f);addEventListener('orientationchange',f);addEventListener('load',f);document.fonts?.ready.then(f);[300,1000,3000].forEach(t=>setTimeout(f,t));setInterval(()=>{if(!document.hidden)f()},2000)}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 {const box=$('#sheet .sbox');let y0=null,x0=0,dy=0,t0=0,on=false;
   const reset=()=>{box.classList.add('snap');box.style.transform='';setTimeout(()=>box.classList.remove('snap'),220)};
