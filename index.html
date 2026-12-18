@@ -337,12 +337,12 @@ saveMatch:['Gem kamp','Save match'],saveRematch:['Gem og spil revanche','Save an
 specialGoals:['Særmål og straf','Special goals and penalties'],specialHint:['Havelåge: tryk ud for den spiller, den gik ind på. Tryk på navnet for resten.','Gate: tap next to the player it went in on. Tap the name for the rest.'],
 armb:['{0} armb.','{0} push-ups'],
 m_pts:['Point','Points'],mh_pts:['3 for sejr, 2 for sejr i forlænget spil, 1 for nederlag i forlænget spil.','3 for a win, 2 for a win in overtime, 1 for a loss in overtime.'],
-m_ppk:['Point pr. kamp','Points per match'],mh_ppk:['Point i snit pr. kamp. Ved lige snit vinder flest point.','Average points per match. On a tie, most points wins.'],
+m_ppk:['Point pr. kamp','Points per match'],mh_ppk:['Point i snit pr. kamp. Kræver mindst 3 kampe, undtagen i dag. Ved lige snit vinder flest point.','Average points per match. Needs at least 3 matches, except today. On a tie, most points wins.'],
 m_mx:['Max i træk','Max in a row'],mh_mx:['Personlig rekord i max armbøjninger i træk. Gælder altid, uanset periode.','Personal record for most push-ups in a row. Always all time, whatever the period.'],
 m_mxg:['Mest fremgang','Most progress'],mh_mxg:['Fremgang i max i træk: seneste måling i perioden mod målingen før perioden (eller første måling).','Progress in max in a row: the latest measurement in the period against the one before the period (or the first one).'],
 m_push:['Armbøjninger i alt','Total push-ups'],mh_push:['Flest armbøjninger i alt.','Most push-ups in total.'],
 m_avg:['Armbøjninger pr. kamp','Push-ups per match'],mh_avg:['Armbøjninger i snit pr. kamp.','Average push-ups per match.'],
-m_wr:['Sejr %','Win %'],mh_wr:['Andel vundne kampe. Ved lige procent vinder flest sejre.','Share of matches won. On a tie, most wins comes first.'],
+m_wr:['Sejr %','Win %'],mh_wr:['Andel vundne kampe. Kræver mindst 3 kampe, undtagen i dag. Ved lige procent vinder flest sejre.','Share of matches won. Needs at least 3 matches, except today. On a tie, most wins comes first.'],
 m_w:['Sejre','Wins'],mh_w:['Flest vundne kampe.','Most matches won.'],
 m_gate:['Havelåger','Gates'],mh_gate:['Flest havelåger imod sig.','Most gates conceded.'],
 m_own:['Selvmål','Own goals'],mh_own:['Flest selvmål.','Most own goals.'],
@@ -603,7 +603,7 @@ function renderOversigt(){
   const se=$('#met');if(se.dataset.l!==lang){se.innerHTML=MG.map(([g,ks])=>`<optgroup label="${tt(g)}">${ks.map(k=>`<option value="${k}">${tt('m_'+k)}</option>`).join('')}</optgroup>`).join('');se.dataset.l=lang}se.value=met;
   $('#tlTitle').textContent=tt('leaderboard');$('#metHint').textContent=tt('mh_'+met)+tt('tapPlayer');
   const MX=mxStats();
-  let rows=(met==='mx'||met==='mxg'?Object.entries(MX).filter(([,x])=>met==='mx'||x.mxg!=null).map(([id,x])=>[id,{...x,n:S[id]?.n||0}]):Object.entries(S).filter(([,x])=>['gate','own','keeper','egg','bolle','jubel'].includes(met)?x[met]>0:met==='gs'?x.nPos>0:true)).sort((p,q)=>q[1][met]-p[1][met]||(met==='wr'?q[1].w-p[1].w:met==='ppk'?q[1].pts-p[1].pts:0)||q[1].n-p[1].n);
+  let rows=(met==='mx'||met==='mxg'?Object.entries(MX).filter(([,x])=>met==='mx'||x.mxg!=null).map(([id,x])=>[id,{...x,n:S[id]?.n||0}]):Object.entries(S).filter(([,x])=>(met==='wr'||met==='ppk')&&per!=='idag'?x.n>=3:['gate','own','keeper','egg','bolle','jubel'].includes(met)?x[met]>0:met==='gs'?x.nPos>0:true)).sort((p,q)=>q[1][met]-p[1][met]||(met==='wr'?q[1].w-p[1].w:met==='ppk'?q[1].pts-p[1].pts:0)||q[1].n-p[1].n);
   const mx=Math.max(1e-9,...rows.map(([,x])=>x[met]));const val=x=>`${fmt(met,x)}${met==='wr'?`<small>${x.w}/${x.n}</small>`:met==='avg'||met==='ppk'?`<small>${tt('nShort',x.n)}</small>`:met==='pts'?`<small class="u">${tt('nMatches',x.n)}</small>`:met==='mxg'?`<small>${x.from}→${x.to}</small>`:''}`;const pod=rows.slice(0,3),sub=x=>met==='wr'?tt('wOfN',x.w,x.n):met==='mxg'?`${x.from}→${x.to}`:tt('nMatches',x.n);
   $('#board').innerHTML=rows.length?`${pod.length?`<div class="pod">${[1,0,2].map(i=>{if(!pod[i])return'<span></span>';const[id,x]=pod[i];return`<button class="p${i+1}" data-pl="${esc(id)}" aria-label="${esc(tt('rankAria',i+1,nm(id),fmt(met,x)))}">${av(id)}<span class="nn">${esc(nm(id))}</span><span class="st"><b>${fmt(met,x)}</b><small>${sub(x)}</small></span></button>`}).join('')}</div>`:''}<div class="lb">${rows.slice(pod.length).map(([id,x],k)=>{const i=k+pod.length;return`<button class="lr" data-pl="${esc(id)}"><span class="rk">${i+1}</span><span class="nm">${av(id)}<span class="nt">${esc(nm(id))}${met==='pts'?`<small>${ptsW(x)}</small>`:''}</span></span><span class="v">${val(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.max(0,x[met])/mx*100)}%"></i></span></button>`}).join('')}</div>`:`<div class="empty">${met==='mx'?tt('noMax'):met==='mxg'?tt('noProgress'):!loaded.m?tt('loadingMatches'):!ms.length?tt('noMatchesPer'):met==='wr'||met==='ppk'?tt('none3'):tt('noneOf',tt('m_'+met).toLowerCase())}</div>`;
   const rec=[];let bw=null;for(const m of ms){const q=mScore(m),d=Math.abs(q.a-q.b);if(!bw||d>bw.d)bw={d,m,q}}
@@ -851,7 +851,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='24';
+const VER='25';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
