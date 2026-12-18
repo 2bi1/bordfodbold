@@ -37,6 +37,7 @@ nav a{flex:1;text-align:center;color:#fff;text-decoration:none;padding:10px 0;fo
 nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:960px;margin:auto;overflow-x:clip;padding:14px max(4vw,12px) calc(60px + var(--sb))}
 section{display:none}section.on{display:block}
+.lst .gs2{flex:none;font-size:14px;padding:4px 8px;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm .pos{display:flex;flex-direction:column;gap:2px;width:100%;background:none;padding:2px 22px 2px 4px;position:relative;font-weight:600;min-height:44px;color:inherit}.tm .pos span{display:block;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tm .pos small{display:inline;font-weight:400;opacity:.7;font-size:12px;margin-right:4px}.tm .pos i{position:absolute;right:2px;top:50%;transform:translateY(-50%);font-style:normal;opacity:.7}
 .log li .gs{flex:none;min-height:32px;min-width:40px;padding:0 8px;margin-left:auto;font-size:14px}ol.log li{display:flex;align-items:center;gap:6px}
 section>:first-child,section>:first-child>:first-child{margin-top:0}
@@ -418,7 +419,8 @@ impDone:[n=>`${n} ${pl(n,'kamp','kampe')} importeret`,n=>`${n} ${pl(n,'match','m
 ideaFirst:['Skriv dit forslag først','Write your suggestion first'],ideaSent:['Tak! Forslaget er sendt','Thanks! Your suggestion was sent'],sendFail:['Kunne ikke sende. Prøv igen.','Couldn’t send. Try again.'],
 connecting:['Forbinder…','Connecting…'],
 attack:['Angreb','Attack'],defence:['Forsvar','Defence'],swapPos:['Byt angreb og forsvar for {0}','Swap attack and defence for {0}'],
-posHint:['Appen bytter selv plads, når holdet scorer. Angriberen regnes som scorer. Tryk på et mål i listen for at rette scoreren.','The app swaps positions when a team scores. The attacker counts as the scorer. Tap a goal in the list to change the scorer.'],
+inN:['i {0} {1}','in {0} {1}'],flipSides:['Byt Rød og Hvid på skærmen','Swap Red and White on screen'],wasIt:['Var det {0}?','Was it {0}?'],
+posHint:['Appen bytter selv plads, når holdet scorer. Angriberen regnes som scorer. Ret scoreren med ⇄ ved det seneste mål eller ud for målet i listen.','The app swaps positions when a team scores. The attacker counts as the scorer. Change the scorer with ⇄ by the latest goal or next to the goal in the list.'],
 goalBy:['{0} scorer for {1}','{0} scores for {1}'],scorerFix:['Ret scorer på mål {0}','Change scorer for goal {0}'],
 m_gs:['Mål scoret','Goals scored'],mh_gs:['Mål scoret. Angriberen regnes som scorer, medmindre det er rettet. Kun kampe med angreb og forsvar.','Goals scored. The attacker counts as the scorer unless changed. Only matches with attack and defence.'],
 posSec:['Angreb og forsvar','Attack and defence'],posN:[n=>`${n} ${pl(n,'kamp','kampe')} med angreb og forsvar`,n=>`${n} ${pl(n,'match','matches')} with attack and defence`],
@@ -432,6 +434,7 @@ const nf=n=>(+n||0).toLocaleString(LOC());
 
 /* ANGREB/FORSVAR (kan slås fra her). Data: match.att={a,b} = angribere ved start, g[i].s = rettet scorer. Gamle kampe uden att påvirkes ikke. */
 const FEAT={pos:true};
+let FLIP=(()=>{try{return localStorage.getItem('bf-flip')==='true'}catch(e){return false}})();
 const TK=['normal','own','keeper','gate','bolle','jubel'];
 const TYPES=new Proxy({},{get:(o,k)=>TK.includes(k)?tt('ty_'+k):undefined});
 const RL=['normal','own','keeper','gate','bolle','jubel','mult','target'];
@@ -541,7 +544,7 @@ function renderKamp(){
     const ids=Object.keys(players).sort((x,y)=>(lastAt[y]||0)-(lastAt[x]||0)||nm(x).localeCompare(nm(y),'da'));
     const last=live()[0],ok=sel.a.length&&sel.b.length,any=sel.a.length||sel.b.length;
     const slot=(t,i)=>{const id=sel[t][i];return id?`<button class="slot on" data-rm="${esc(id)}" aria-label="${esc(tt('remove',nm(id)))}">${av(id)}<span>${esc(nm(id))}</span><span class="rx" aria-hidden="true">×</span></button>`:`<div class="slot">${tt('emptySlot')}</div>`};
-    setKamp(`${liveCards()}${liveList().length?'':'<div class="newsBox"></div>'}<div class="teams"><div class="tm a"><h3>${TN('a')}</h3>${slot('a',0)}${slot('a',1)}</div><div class="tm b"><h3>${TN('b')}</h3>${slot('b',0)}${slot('b',1)}</div></div>
+    setKamp(`${liveCards()}${liveList().length?'':'<div class="newsBox"></div>'}<div class="teams">${(FLIP?['b','a']:['a','b']).map(t=>`<div class="tm ${t}"><h3>${TN(t)}</h3>${slot(t,0)}${slot(t,1)}</div>`).join('')}</div>
     ${any?`<div class="bar"><button id="swap">${tt('swapSides')}</button><button id="clear">${tt('clear')}</button></div>`:last?`<div class="bar"><button id="again">${tt('sameTeams')}</button></div>`:''}
     <h2>${tt('players')}</h2>${ok?'':`<p class="hint">${tt('pickOne')}</p>`}
     <div class="plist">${ids.length?ids.map(id=>{const t=sel.a.includes(id)?'a':sel.b.includes(id)?'b':'';return`<div class="prow"><span class="pn">${av(id)}${esc(nm(id))}</span><button class="pk a ${t==='a'?'on':''}" data-pick="a" data-id="${esc(id)}" aria-pressed="${t==='a'}">${t==='a'?'✓ ':''}${TN('a')}</button><button class="pk b ${t==='b'?'on':''}" data-pick="b" data-id="${esc(id)}" aria-pressed="${t==='b'}">${t==='b'?'✓ ':''}${TN('b')}</button></div>`}).join(''):`<div class="empty">${loaded.p?tt('noPlayers'):tt('loadingPlayers')}</div>`}</div>
@@ -553,16 +556,16 @@ function renderKamp(){
   const team=t=>`<div class="tm ${t} ${s[t]>s[t==='a'?'b':'a']?'lead':''}">${PS&&draft[t].length>1?`<button class="pos" data-swpos="${t}" aria-label="${esc(tt('swapPos',TN(t)))}"><span><small>${tt('attack')}</small>${esc(nm(PS.cur[t]))}</span><span><small>${tt('defence')}</small>${esc(nm(mate(draft,t,PS.cur[t])))}</span><i aria-hidden="true">⇄</i></button>`:`<h3>${esc(names(draft[t]))}</h3>`}<div class="sc num ${popT===t?'pop':''}">${s[t]}</div><button class="goal" data-goal="${t}" aria-label="${tt('goalFor',TN(t))}">${tt('goalBtn')}</button></div>`;
   const PS=posAt(draft);
   const ev=n?sTxt(draft,n-1,rules):null;
-  const lst=`<div class="lst">${ev&&ev.ch&&!fin?`<span class="ch2">${esc(ev.ch)}</span>`:''}<div>${ev?`<b>${esc(ev.h)}</b><small>${esc(ev.sub)}</small>`:`<b>${tt('inProgress')}</b><small>${tt('tapGoal')}</small>`}</div>${n?`<button id="undo">${tt('undo')}</button>`:''}</div>`;
+  const lst=`<div class="lst">${ev&&ev.ch&&!fin?`<span class="ch2">${esc(ev.ch)}</span>`:''}<div>${ev?`<b>${esc(ev.h)}</b><small>${esc(ev.sub)}</small>`:`<b>${tt('inProgress')}</b><small>${tt('tapGoal')}</small>`}</div>${n&&PS?.[n-1]?.sc&&draft[PS[n-1].st].length>1?`<button class="gs2" data-gs="${n-1}" aria-label="${esc(tt('wasIt',nm(mate(draft,PS[n-1].st,PS[n-1].sc))))}">⇄ ${esc(nm(mate(draft,PS[n-1].st,PS[n-1].sc)))}</button>`:''}${n?`<button id="undo">${tt('undo')}</button>`:''}</div>`;
   const log=n?`<ol class="log">${draft.g.map((g,i)=>{const sc=score(draft.g.slice(0,i+1));return`<li><span class="dot" style="background:${XT.includes(g.t)?'transparent;box-shadow:inset 0 0 0 2px var(--mut)':g.c==='a'?'var(--wht);box-shadow:0 0 0 1px var(--mut)':'var(--red)'}"></span><span>${XT.includes(g.t)?TYPES[g.t]+': '+esc(nm(g.v))+' +'+(rules[g.t]||0):sc.a+'–'+sc.b+' '+TYPES[g.t]+(g.v?tt('on')+esc(nm(g.v)):'')+(PS?.[i]?.sc?' · <b>'+esc(nm(PS[i].sc))+'</b>':'')}</span>${PS?.[i]?.sc&&draft[PS[i].st].length>1?`<button class="gs" data-gs="${i}" aria-label="${esc(tt('scorerFix',sc.a+'–'+sc.b))}">⇄</button>`:''}</li>`}).reverse().join('')}</ol>${PS&&draft.g.length?`<p class="hint">${tt('posHint')}</p>`:''}`:'';
-  const abort=`<div class="bar"><button id="abort" class="${armed==='abort'?'warn':''}">${armed==='abort'?tt('tapAgainAbort'):tt('abortMatch')}</button></div>`;
+  const abort=`<div class="bar"><button id="flip" aria-pressed="${FLIP}">⇄ ${tt('flipSides')}</button></div><div class="bar"><button id="abort" class="${armed==='abort'?'warn':''}">${armed==='abort'?tt('tapAgainAbort'):tt('abortMatch')}</button></div>`;
   if(fin){const p=calc(draft,rules),w=s.a>s.b?'a':'b',l=w==='a'?'b':'a';
     setKamp(`<div class="win ${w}"><span>${tt('wins',TN(w))}</span><b class="num">${s[w]}–${s[l]}</b><small>${esc(andN(draft[w]))}</small></div>
     <div class="don"><h3>${tt('pushups')}</h3><p class="hint" style="margin:0">${tt('adjustHint')}</p>${[...draft[l],...draft[w]].map(id=>{const f=(draft.fri||[]).includes(id),v=draft.ov?.[id]??p[id];return`<div class="er"><span class="pn"><span class="dot" style="margin:0;background:${draft.a.includes(id)?'var(--red)':'var(--wht);box-shadow:0 0 0 1px var(--mut)'}"></span>${av(id)}${esc(nm(id))}</span>${stp('d',id,f?0:v,f)}<small>${f?tt('counts0'):v!==p[id]?`${tt('rulesSay',p[id])}${v>p[id]?tt('voluntary',v-p[id]):''}`:tt('byRules')}</small><button class="frb ${f?'on':''}" data-fri="${esc(id)}" aria-pressed="${f}">${f?'✓ ':''}${tt('exempt')}</button></div>`}).join('')}
     <div class="bar"><button class="go" id="save">${tt('saveMatch')}</button></div><div class="bar" style="margin-top:8px"><button id="saveRe" style="min-height:50px">${tt('saveRematch')}</button></div></div>
     ${lst}${abort}${log}`);popT=null;return}
   const PB=(id,t)=>`<div class="pen">${[['own',TYPES.own],['keeper',tt('keeperShort')]].map(([k,x])=>`<button data-sp="${k}" data-c="${t}" data-v="${esc(id)}">${x}<small>+${rules[k]}</small></button>`).join('')}${[['bolle',TYPES.bolle],['jubel',TYPES.jubel]].map(([k,x])=>`<button data-x="${k}" data-v="${esc(id)}">${x}<small>+${rules[k]}</small></button>`).join('')}</div>`;
-  setKamp(`<div class="teams" style="margin-top:4px">${team('a')}${team('b')}</div>${lst}
+  setKamp(`<div class="teams" style="margin-top:4px">${FLIP?team('b')+team('a'):team('a')+team('b')}</div>${lst}
   <div class="ps"><h2 style="margin:0 0 4px">${tt('specialGoals')}</h2><p class="hint">${tt('specialHint')}</p>${['a','b'].flatMap(t=>draft[t].map(id=>`<div class="prw"><button class="pr ${t}" data-who="${esc(id)}" aria-expanded="${openS===id}">${av(id)}<span class="n">${esc(nm(id))}<span class="v">${tt('armb',run[id])}</span></span><span class="cv" aria-hidden="true">›</span></button><button class="hl" data-sp="gate" data-c="${t}" data-v="${esc(id)}" aria-label="${esc(tt('gateOn',nm(id)))}">${TYPES.gate}<small>+${rules.gate}</small></button></div>${openS===id?PB(id,t):''}`)).join('')}</div>
   ${abort}${log}`);popT=null}
 
@@ -604,7 +607,7 @@ function renderOversigt(){
   $('#tlTitle').textContent=tt('leaderboard');$('#metHint').textContent=tt('mh_'+met)+tt('tapPlayer');
   const MX=mxStats();
   let rows=(met==='mx'||met==='mxg'?Object.entries(MX).filter(([,x])=>met==='mx'||x.mxg!=null).map(([id,x])=>[id,{...x,n:S[id]?.n||0}]):Object.entries(S).filter(([,x])=>(met==='wr'||met==='ppk')&&per!=='idag'?x.n>=3:['gate','own','keeper','egg','bolle','jubel'].includes(met)?x[met]>0:met==='gs'?x.nPos>0:true)).sort((p,q)=>q[1][met]-p[1][met]||(met==='wr'?q[1].w-p[1].w:met==='ppk'?q[1].pts-p[1].pts:0)||q[1].n-p[1].n);
-  const mx=Math.max(1e-9,...rows.map(([,x])=>x[met]));const val=x=>`${fmt(met,x)}${met==='wr'?`<small>${x.w}/${x.n}</small>`:met==='avg'||met==='ppk'?`<small>${tt('nShort',x.n)}</small>`:met==='pts'?`<small class="u">${tt('nMatches',x.n)}</small>`:met==='mxg'?`<small>${x.from}→${x.to}</small>`:''}`;const pod=rows.slice(0,3),sub=x=>met==='wr'?tt('wOfN',x.w,x.n):met==='mxg'?`${x.from}→${x.to}`:tt('nMatches',x.n);
+  const mx=Math.max(1e-9,...rows.map(([,x])=>x[met]));const val=x=>`${fmt(met,x)}${met==='wr'?`<small>${x.w}/${x.n}</small>`:met==='avg'||met==='ppk'?`<small>${tt('nShort',x.n)}</small>`:met==='pts'?`<small class="u">${tt('nMatches',x.n)}</small>`:met==='gs'?`<small class="u">${tt('nMatches',x.nPos)}</small>`:met==='mxg'?`<small>${x.from}→${x.to}</small>`:''}`;const pod=rows.slice(0,3),sub=x=>met==='wr'?tt('wOfN',x.w,x.n):met==='mxg'?`${x.from}→${x.to}`:met==='gs'?tt('nMatches',x.nPos):tt('nMatches',x.n);
   $('#board').innerHTML=rows.length?`${pod.length?`<div class="pod">${[1,0,2].map(i=>{if(!pod[i])return'<span></span>';const[id,x]=pod[i];return`<button class="p${i+1}" data-pl="${esc(id)}" aria-label="${esc(tt('rankAria',i+1,nm(id),fmt(met,x)))}">${av(id)}<span class="nn">${esc(nm(id))}</span><span class="st"><b>${fmt(met,x)}</b><small>${sub(x)}</small></span></button>`}).join('')}</div>`:''}<div class="lb">${rows.slice(pod.length).map(([id,x],k)=>{const i=k+pod.length;return`<button class="lr" data-pl="${esc(id)}"><span class="rk">${i+1}</span><span class="nm">${av(id)}<span class="nt">${esc(nm(id))}${met==='pts'?`<small>${ptsW(x)}</small>`:''}</span></span><span class="v">${val(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.max(0,x[met])/mx*100)}%"></i></span></button>`}).join('')}</div>`:`<div class="empty">${met==='mx'?tt('noMax'):met==='mxg'?tt('noProgress'):!loaded.m?tt('loadingMatches'):!ms.length?tt('noMatchesPer'):met==='wr'||met==='ppk'?tt('none3'):tt('noneOf',tt('m_'+met).toLowerCase())}</div>`;
   const rec=[];let bw=null;for(const m of ms){const q=mScore(m),d=Math.abs(q.a-q.b);if(!bw||d>bw.d)bw={d,m,q}}
   if(bw)rec.push([tt('biggestWin'),bw.q.a+'–'+bw.q.b,tt('vs',names(bw.m.a),names(bw.m.b))+', '+dShort(bw.m.at)]);
@@ -721,6 +724,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(b.id==='swap'){sel={a:sel.b,b:sel.a};saveSel();render();return}
   if(b.id==='again'){const L=live()[0];sel={a:[...L.a],b:[...L.b]};saveSel();render();return}
   if(b.id==='start'){draft={a:[...sel.a],b:[...sel.b],g:[],start:Date.now()};if(FEAT.pos)draft.att={a:sel.a[0],b:sel.b[0]};armed=null;saveDraft();render();window.scrollTo(0,0);return}
+  if(b.id==='flip'){FLIP=!FLIP;ls.set('bf-flip',FLIP);render();$('#flip')?.focus();return}
   if(b.dataset.swpos){const t=b.dataset.swpos;draft.att[t]=mate(draft,t,draft.att[t]);saveDraft();render();$(`[data-swpos="${t}"]`)?.focus();return}
   if(b.dataset.gs){const i=+b.dataset.gs,ps=posAt(draft)?.[i],g=draft.g[i];if(ps?.sc){const o=mate(draft,ps.st,ps.sc);delete g.s;const def=posAt(draft)[i].sc;if(o!==def)g.s=o}saveDraft();render();return}
   if(b.dataset.goal){addGoal(b.dataset.goal==='a'?'b':'a','normal');return}
@@ -851,7 +855,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbydMy8BZ8ketCW2nurThVJzetsx2u2tuLi4kqnl17YSyeWramNyfDEf8AL4xR3NMigo/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='25';
+const VER='26';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
