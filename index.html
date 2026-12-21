@@ -133,6 +133,8 @@ textarea{width:100%;font:16px/1.4 ui-monospace,monospace;border:2px solid var(--
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .av{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;display:inline-grid;place-items:center;background:var(--line);color:var(--ink);font:700 13px Barlow,sans-serif}
 .av.l{width:64px;height:64px;font-size:24px}
+.avz{background:none;border:0;padding:0;min-height:0;border-radius:50%;flex:none;cursor:zoom-in}
+#zoom{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;cursor:zoom-out}#zoom[hidden]{display:none}#zoom img{width:min(86vw,420px);height:min(86vw,420px);object-fit:cover;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.5)}#zoom b{color:#fff;font-size:22px}#zoom small{color:#ccc;font-size:14px}
 .nm,.pn{display:flex;align-items:center;gap:8px;min-width:0}
 .stp{display:grid;grid-template-columns:40px minmax(0,58px) 40px;gap:4px;align-items:center}
 .stp button{min-height:40px;padding:0;font-size:20px;background:var(--line)}
@@ -248,6 +250,7 @@ details.fold{margin-top:22px;border-top:1px solid var(--line)}details.fold summa
     <div class="bar" id="more"></div>
     <div class="bar"><button id="ideaGo" data-i18n="ideaGo">Har du en idé til appen? Foreslå en forbedring</button></div>
   </section>
+  <div id="zoom" role="dialog" aria-modal="true" tabindex="-1" hidden></div>
   <div id="sheet" class="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sname"><div id="sbody"></div></div></div>
   <section id="v-mere">
     <h2 id="ideaH" data-i18n="suggest">Foreslå en forbedring</h2>
@@ -281,7 +284,7 @@ const TX={
 navMatch:['Kamp','Match'],navOverview:['Oversigt','Overview'],navMore:['Mere','More'],
 langGroup:['Sprog','Language'],
 period:['Periode','Period'],leaderboard:['Topliste','Leaderboard'],sortBy:['Sortér efter','Sort by'],leaderboardBy:['Topliste efter','Rank leaderboard by'],
-records:['Rekorder','Records'],rwTitle:['Rød mod Hvid','Red vs White'],rwWins:['Sejre','Wins'],rwGoals:['Mål scoret','Goals scored'],rwGpm:['Mål pr. kamp','Goals per match'],rwPush:['Armbøjninger pr. spiller pr. kamp','Push-ups per player per match'],rwFirst:['Scorede første mål','Scored first'],rwFirstWin:['Vandt efter første mål','Won after scoring first'],rwEgg:['Æg uddelt','Shutouts given'],rwOt:['Sejre i forlænget','Overtime wins'],
+records:['Rekorder','Records'],zoomPhoto:['Se {0}s billede i stor størrelse','See {0}\'s photo large'],zoomClose:['Tryk for at lukke','Tap to close'],rwTitle:['Rød mod Hvid','Red vs White'],rwWins:['Sejre','Wins'],rwGoals:['Mål scoret','Goals scored'],rwGpm:['Mål pr. kamp','Goals per match'],rwPush:['Armbøjninger pr. spiller pr. kamp','Push-ups per player per match'],rwFirst:['Scorede første mål','Scored first'],rwFirstWin:['Vandt efter første mål','Won after scoring first'],rwEgg:['Æg uddelt','Shutouts given'],rwOt:['Sejre i forlænget','Overtime wins'],
 rwDev:['Udvikling','Trend'],rwDevHint:['Linjen viser Røds andel af sejrene, efterhånden som kampene er spillet. Over 50% betyder, at Rød har vundet flest indtil da.','The line shows Red\'s share of wins as the matches were played. Above 50% means Red had won the most up to then.'],rwLast:['Seneste {0} kampe, nyeste til højre','Last {0} matches, newest on the right'],
 rwFew:[n=>`For få kampe til at sige noget endnu (${n} afgjorte). Spil mindst 10.`,n=>`Too few matches to tell yet (${n} decided). Play at least 10.`],
 rwSig:[(c,p)=>`${c} vinder tydeligt oftere. Hvis farven var ligegyldig, ville så stor en forskel kun ske i ca. ${p}% af tilfældene.`,(c,p)=>`${c} wins clearly more often. If the colour didn't matter, a gap this big would happen only about ${p}% of the time.`],
@@ -728,9 +731,9 @@ function mxSec(id){const L=pmax(id),today=new Date(Date.now()-new Date().getTime
 function renderSheet(S){const sh=$('#sheet');sh.hidden=!(openP||openE||openPE||openM);if(openE&&renderEdit())return;if(openPE){renderPE();return}if(openM&&renderMatch())return;if(!openP){sh.hidden=true;return}
   const x=S[openP],pl=tt('pl_'+per);sh.hidden=false;
   const MXo=mxStats()[openP]||{};
-  if(!x){$('#sbody').innerHTML=`<div class="shd"><span class="pn">${av(openP,'l')}<h3 id="sname">${esc(nm(openP))}</h3></span><button id="sClose">${tt('close')}</button></div><p class="hint">${tt('noMatchesPl',pl)}</p>${mxSec(openP)}`;return}
+  if(!x){$('#sbody').innerHTML=`<div class="shd"><span class="pn">${players[openP]?.photo&&PH.test(players[openP].photo)?`<button class="avz" data-zoom="${esc(openP)}" aria-label="${esc(tt('zoomPhoto',nm(openP)))}">${av(openP,'l')}</button>`:av(openP,'l')}<h3 id="sname">${esc(nm(openP))}</h3></span><button id="sClose">${tt('close')}</button></div><p class="hint">${tt('noMatchesPl',pl)}</p>${mxSec(openP)}`;return}
   const best=(o,low)=>{const e=Object.entries(o).filter(([,r])=>r.n>=2).sort((p,q)=>low?(p[1].w/p[1].n-q[1].w/q[1].n)||q[1].n-p[1].n:(q[1].w/q[1].n-p[1].w/p[1].n)||q[1].n-p[1].n)[0];return e?`${esc(nm(e[0]))}<br><small class="hint">${tt('winsOfN',e[1].w,e[1].n)}</small>`:`<span class="hint">${tt('min2')}</span>`};
-  $('#sbody').innerHTML=`<div class="shd"><span class="pn">${av(openP,'l')}<h3 id="sname">${esc(nm(openP))}</h3></span><button id="sClose">${tt('close')}</button></div><div class="bar" style="margin-top:8px"><button class="photo" id="photoBtn">${tt(players[openP]?.photo?'changePhoto':'addPhoto')}</button><button class="photo" id="peOpen">${tt('editPush')}</button></div><p class="hint" style="margin:8px 0 0">${tt('statsPl',pl)}</p>
+  $('#sbody').innerHTML=`<div class="shd"><span class="pn">${players[openP]?.photo&&PH.test(players[openP].photo)?`<button class="avz" data-zoom="${esc(openP)}" aria-label="${esc(tt('zoomPhoto',nm(openP)))}">${av(openP,'l')}</button>`:av(openP,'l')}<h3 id="sname">${esc(nm(openP))}</h3></span><button id="sClose">${tt('close')}</button></div><div class="bar" style="margin-top:8px"><button class="photo" id="photoBtn">${tt(players[openP]?.photo?'changePhoto':'addPhoto')}</button><button class="photo" id="peOpen">${tt('editPush')}</button></div><p class="hint" style="margin:8px 0 0">${tt('statsPl',pl)}</p>
   <div class="g2">${[[x.pts,tt('ptsPer',f1(x.ppk))],[x.n,tt('k_matches')],[Math.round(x.wr)+'%',tt('winsW',x.w)],[nf(x.push),tt('pushups')],[f1(x.avg),tt('avgPer')],[MXo.mx??'–',tt('maxInRow')]].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   <h2>${tt('form')}</h2>${chart(x)}<p class="hint">${tt('formHint',Math.min(15,x.ms.length))}</p><div class="kv"><span>${tt('curStreak')}</span><b>${x.cur}</b></div><div class="kv"><span>${tt('longestStreak')}</span><b>${x.best}</b></div><div class="kv"><span>${tt('asRed')}</span><b>${tt('rwPl',x.cw.a,x.cn.a)}</b></div><div class="kv"><span>${tt('asWhite')}</span><b>${tt('rwPl',x.cw.b,x.cn.b)}</b></div><div class="kv"><span>${tt('otMatches')}</span><b>${x.ot?tt('wonLost',x.otW,x.otL):'0'}</b></div>
   <h2>${tt('mishaps')}</h2><p class="hint" style="margin:0">${tt('tapWhich')}</p>${UK.map(k=>{const l=tt('u_'+k);const v=x[k],o=openK===k&&v>0;return`<button class="kv" data-pk="${k}" aria-expanded="${o}" ${v?'':'disabled'}><span>${l}</span><b>${k==='fri'?tt('nMatches',v):v}<span class="cv" aria-hidden="true">›</span></b></button>${o?`<div class="acc">${x.ms.map(r=>({r,c:ucnt(r.m,k,openP,r.won)})).filter(z=>z.c>0).map(({r,c})=>{const q=mScore(r.m),t=r.m.a.includes(openP)?'a':'b',o2=t==='a'?'b':'a';return`<button class="mi" data-md="${esc(r.m.id)}"><span>${dShort(r.m.at)} · ${q[t]}–${q[o2]} ${tt(r.won?'winLc':'lossLc')}<small>${esc(tt('withVs',r.m[t].filter(z=>z!==openP).length?names(r.m[t].filter(z=>z!==openP)):tt('nobody'),names(r.m[o2])))}</small></span><b>${['egg','eggW','fri'].includes(k)?'›':c+'× ›'}</b></button>`}).join('')}</div>`:''}`}).join('')}<div class="kv"><span>${tt('gaPer')}</span><b>${f1(x.ga/x.n)}</b></div>
@@ -786,6 +789,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   if(b.dataset.news!=null){if(Date.now()-(newsGo.at||0)>400)newsGo(1);return}
   if(b.id==='ideaGo'){location.hash='#mere';setTimeout(()=>{$('#ideaH')?.scrollIntoView({behavior:'smooth'});$('#ideaTx')?.focus()},50);return}
   if(b.dataset.pk){openK=openK===b.dataset.pk?null:b.dataset.pk;render();$(`[data-pk="${b.dataset.pk}"]`)?.focus();return}
+  if(b.dataset.zoom){const id=b.dataset.zoom,q=players[id]?.photo;if(!q||!PH.test(q))return;const z=$('#zoom');z.innerHTML=`<img src="${q}" alt="${esc(nm(id))}"><b>${esc(nm(id))}</b><small>${tt('zoomClose')}</small>`;z.hidden=false;z.focus();return}
   if(b.id==='sClose'){closeSheet();return}
   if(b.id==='sMatches'){pf=openP;showN=10;openP=null;render();$('#mhead').scrollIntoView({behavior:'smooth'});return}
   if(b.id==='pfClear'){pf=null;render();return}
@@ -838,6 +842,7 @@ async function shrink(file){const url=await new Promise((ok,no)=>{const r=new Fi
 window.addEventListener('hashchange',()=>{armed=null;openMX=false;openP=null;openE=null;openPE=null;openM=null;render();window.scrollTo(0,0)});
 {const h=document.querySelector('header'),f=()=>{const v=Math.ceil(h.getBoundingClientRect().height)+'px';if(f.v!==v){f.v=v;document.documentElement.style.setProperty('--hh',v)}};f();if(window.ResizeObserver)new ResizeObserver(f).observe(h,{box:'border-box'});addEventListener('resize',f);addEventListener('orientationchange',f);addEventListener('load',f);document.fonts?.ready.then(f);[300,1000,3000].forEach(t=>setTimeout(f,t));setInterval(()=>{if(!document.hidden)f()},2000)}
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+{const z=$('#zoom'),zc=()=>{z.hidden=true;z.innerHTML='';$('.avz')?.focus()};z.addEventListener('click',zc);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!z.hidden){e.stopImmediatePropagation();zc()}},true)}
 {const box=$('#sheet .sbox');let y0=null,x0=0,dy=0,t0=0,on=false;
   const reset=()=>{box.classList.add('snap');box.style.transform='';setTimeout(()=>box.classList.remove('snap'),220)};
   box.addEventListener('touchstart',e=>{if(e.touches.length!==1||e.target.closest('input,textarea,select,.stp')){y0=null;return}y0=e.touches[0].clientY;x0=e.touches[0].clientX;dy=0;t0=Date.now();on=false},{passive:true});
