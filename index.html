@@ -119,6 +119,9 @@ td.r,th.r{text-align:right;white-space:nowrap}
 .sbox.drag{transition:none}.sbox.snap{transition:transform .2s ease}
 .sbox{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--bg);width:100%;max-width:640px;max-height:calc(100% - 12px);overflow-y:auto;border-radius:18px 18px 0 0;padding:16px max(4vw,14px) calc(28px + var(--sb))}
 .shd{display:flex;justify-content:space-between;align-items:center;gap:10px}.shd h3{margin:0;font:700 30px/1.05 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.rwb{display:flex;height:34px;border-radius:10px;overflow:hidden;margin-top:6px;box-shadow:inset 0 0 0 1px var(--line);font-weight:700;font-size:15px}.rwb span{display:flex;align-items:center;padding:0 10px;min-width:0;white-space:nowrap;overflow:hidden}.rwb .r{background:var(--red);color:#fff}.rwb .h{background:var(--wht);color:var(--whtink);justify-content:flex-end;flex:1}
+.rwt{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline;margin-top:10px}.rwt>*{padding:7px 0;border-bottom:1px solid var(--line)}.rwt b{text-align:right;white-space:nowrap}.rwt .hd{font-size:13px;color:var(--mut);font-weight:600;text-align:right}.rwt .hd.r{color:var(--redt)}
+.rwcw{position:relative;margin:10px 0 6px 40px;border:1px solid var(--line);border-radius:6px;overflow:visible}.rwcw span{position:absolute;left:-40px;width:34px;text-align:right;font-size:11px;color:var(--mut);transform:translateY(-50%)}.rwc{width:100%;height:120px;display:block;border-radius:6px}.rwv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .form{display:flex;gap:4px;flex-wrap:wrap}.form i{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font:700 14px Barlow,sans-serif;font-style:normal}
 .form .w{background:var(--red);color:#fff}.form .l{background:var(--wht);color:var(--whtink);box-shadow:inset 0 0 0 1px var(--mut)}
@@ -237,6 +240,8 @@ details.fold{margin-top:22px;border-top:1px solid var(--line)}details.fold summa
     <div id="board"></div>
     <h2 id="recH" data-i18n="records">Rekorder</h2>
     <div id="recs"></div>
+    <h2 id="rwH" data-i18n="rwTitle">Rød mod Hvid</h2>
+    <div id="rw"></div>
     <h2 id="mhead">Kampe</h2>
     <div id="mfilter"></div>
     <div id="mlist"></div>
@@ -276,7 +281,13 @@ const TX={
 navMatch:['Kamp','Match'],navOverview:['Oversigt','Overview'],navMore:['Mere','More'],
 langGroup:['Sprog','Language'],
 period:['Periode','Period'],leaderboard:['Topliste','Leaderboard'],sortBy:['Sortér efter','Sort by'],leaderboardBy:['Topliste efter','Rank leaderboard by'],
-records:['Rekorder','Records'],ideaGo:['Har du en idé til appen? Foreslå en forbedring','Got an idea for the app? Suggest an improvement'],
+records:['Rekorder','Records'],rwTitle:['Rød mod Hvid','Red vs White'],rwWins:['Sejre','Wins'],rwGoals:['Mål scoret','Goals scored'],rwGpm:['Mål pr. kamp','Goals per match'],rwPush:['Armbøjninger pr. spiller pr. kamp','Push-ups per player per match'],rwFirst:['Scorede første mål','Scored first'],rwFirstWin:['Vandt efter første mål','Won after scoring first'],rwEgg:['Æg uddelt','Shutouts given'],rwOt:['Sejre i forlænget','Overtime wins'],
+rwDev:['Udvikling','Trend'],rwDevHint:['Linjen viser Røds andel af sejrene, efterhånden som kampene er spillet. Over 50% betyder, at Rød har vundet flest indtil da.','The line shows Red\'s share of wins as the matches were played. Above 50% means Red had won the most up to then.'],rwLast:['Seneste {0} kampe, nyeste til højre','Last {0} matches, newest on the right'],
+rwFew:[n=>`For få kampe til at sige noget endnu (${n} afgjorte). Spil mindst 10.`,n=>`Too few matches to tell yet (${n} decided). Play at least 10.`],
+rwSig:[(c,p)=>`${c} vinder tydeligt oftere. Hvis farven var ligegyldig, ville så stor en forskel kun ske i ca. ${p}% af tilfældene.`,(c,p)=>`${c} wins clearly more often. If the colour didn't matter, a gap this big would happen only about ${p}% of the time.`],
+rwNot:[(d,n,p)=>`Ingen tydelig fordel. En forskel på ${d} ${d===1?'sejr':'sejre'} ud af ${n} kampe sker tit helt tilfældigt (ca. ${p}% af gangene).`,(d,n,p)=>`No clear advantage. A gap of ${d} ${d===1?'win':'wins'} in ${n} matches often happens by pure chance (about ${p}% of the time).`],
+rwEven:[n=>`Helt lige efter ${n} kampe. Ingen fordel at se.`,n=>`Dead even after ${n} matches. No advantage to see.`],
+asRed:['Som Rød','As Red'],asWhite:['Som Hvid','As White'],rwPl:[(w,n)=>n?`${w} af ${n} vundet (${Math.round(w/n*100)}%)`:'Ingen kampe',(w,n)=>n?`${w} of ${n} won (${Math.round(w/n*100)}%)`:'No matches'],ideaGo:['Har du en idé til appen? Foreslå en forbedring','Got an idea for the app? Suggest an improvement'],
 suggest:['Foreslå en forbedring','Suggest an improvement'],ideaHint:['Mangler appen noget, eller driller noget? Skriv det her. Tobias og Claude læser alle forslag.','Is something missing, or not working? Write it here. Tobias and Claude read every suggestion.'],
 ideaPh:['Fx: Det ville være fedt, hvis …','E.g. It would be great if …'],nameOpt:['Dit navn (valgfrit)','Your name (optional)'],sendIdea:['Send forslag','Send suggestion'],
 pushRules:['Armbøjningsregler','Push-up rules'],rulesHint:['Gælder for nye kampe. Gemte kampe beholder det antal, de blev gemt med.','Applies to new matches. Saved matches keep the numbers they were saved with.'],
@@ -585,7 +596,7 @@ function mxStats(){const R={},ps=perStart();const ids=new Set(maxes.map(x=>x.p))
     R[id]=r}return R}
 function stats(ms){const S={},T={n:ms.length,push:0,gate:0,own:0,keeper:0,bolle:0,jubel:0};
   for(const m of ms){const s=mScore(m),w=s.a>s.b?'a':s.b>s.a?'b':'';
-    for(const t of['a','b']){const o=t==='a'?'b':'a';for(const id of m[t]){const x=S[id]||(S[id]={n:0,w:0,pts:0,ot:0,otW:0,otL:0,push:0,fri:0,gate:0,own:0,keeper:0,bolle:0,jubel:0,egg:0,eggW:0,ga:0,nPos:0,gs:0,gsA:0,gsD:0,gaA:0,gaD:0,ms:[],mate:{},opp:{}});
+    for(const t of['a','b']){const o=t==='a'?'b':'a';for(const id of m[t]){const x=S[id]||(S[id]={n:0,w:0,pts:0,ot:0,otW:0,otL:0,push:0,fri:0,gate:0,own:0,keeper:0,bolle:0,jubel:0,egg:0,eggW:0,ga:0,nPos:0,gs:0,gsA:0,gsD:0,gaA:0,gaD:0,ms:[],mate:{},opp:{},cn:{a:0,b:0},cw:{a:0,b:0}});x.cn[t]++;if(w===t)x.cw[t]++;
       x.n++;if(w===t)x.w++;if(w){const ot=isOT(m,s);x.pts+=w===t?(ot?2:3):(ot?1:0);if(ot){x.ot++;if(w===t)x.otW++;else x.otL++}}if((m.fri||[]).includes(id))x.fri++;if(w&&s[w==='a'?'b':'a']===0){if(w===t)x.eggW++;else x.egg++}const p=+(m.push?.[id])||0;x.push+=p;T.push+=p;x.ga+=s[o];x.ms.push({m,won:w===t});
       for(const k of['own','gate','keeper']){const c=+(m.x?.[k]?.[id])||0;x[k]+=c;T[k]+=c}
       for(const mt of m[t])if(mt!==id){const r=x.mate[mt]||(x.mate[mt]={n:0,w:0});r.n++;if(w===t)r.w++}
@@ -620,6 +631,7 @@ function renderOversigt(){
   let hm=null;for(const id in MX)if(!hm||MX[id].mx>hm.n)hm={n:MX[id].mx,id,at:MX[id].mxAt};
   if(hm)rec.push([tt('highestMax'),tt('armb',hm.n),nm(hm.id)+', '+dShort(hm.at)]);
   $('#recH').hidden=!rec.length;$('#recs').innerHTML=rec.map(([l,v,sub])=>`<div class="kv"><span>${l}<br><small class="hint">${esc(sub)}</small></span><b>${esc(v)}</b></div>`).join('');
+  renderRW(ms);
   const ml=pf?ms.filter(m=>m.a.includes(pf)||m.b.includes(pf)):ms;
   $('#mfilter').innerHTML=pf?`<span class="fchip">${esc(tt('onlyWith',nm(pf)))}<button id="pfClear" aria-label="${tt('removeFilter')}">${tt('showAll')}</button></span>`:'';
   $('#mhead').textContent=tt('matchesN',ml.length);
@@ -629,6 +641,27 @@ function renderOversigt(){
     <div class="p">${[...m.a,...m.b].map(id=>esc(nm(id))+' '+((m.fri||[]).includes(id)?tt('exemptLc'):(m.push?.[id]??0)+(m.calc&&m.calc[id]!==m.push?.[id]?'*':''))).join(' · ')}${tt('pushupsLc')}${[...m.a,...m.b].some(id=>!(m.fri||[]).includes(id)&&m.calc&&m.calc[id]!==m.push?.[id])?tt('adjusted'):''}</div>${m.note?`<div class="p" style="margin-top:4px">${esc(m.note)}</div>`:''}</button></div>`}).join(''):`<div class="empty">${tt('noMatches')}</div>`;
   $('#more').innerHTML=ml.length>showN?`<button id="moreBtn">${tt('showMore',ml.length-showN)}</button>`:'';
   renderSheet(S)}
+function binP(k,n){if(!n)return 1;const lc=[0];for(let i=1;i<=n;i++)lc[i]=lc[i-1]+Math.log((n-i+1)/i);const lp=i=>lc[i]-n*Math.LN2,o=lp(k);let p=0;for(let i=0;i<=n;i++)if(lp(i)<=o+1e-9)p+=Math.exp(lp(i));return Math.min(1,p)}
+function renderRW(ms){const L=ms.filter(m=>{const q=mScore(m);return q.a!==q.b}).sort((a,b)=>a.at-b.at),n=L.length;
+  $('#rwH').hidden=!n;if(!n){$('#rw').innerHTML='';return}
+  const Z=()=>({w:0,g:0,p:0,pn:0,f:0,fw:0,egg:0,ot:0}),C={a:Z(),b:Z()};let fn=0;const cum=[];
+  for(const m of L){const q=mScore(m),w=q.a>q.b?'a':'b',o=w==='a'?'b':'a';C[w].w++;C.a.g+=q.a;C.b.g+=q.b;if(q[o]===0)C[w].egg++;if(isOT(m,q))C[w].ot++;
+    for(const t of['a','b'])for(const id of m[t])if(!(m.fri||[]).includes(id)){C[t].p+=+(m.push?.[id])||0;C[t].pn++}
+    const fg=(m.g||[]).find(g=>g.c&&!XT.includes(g.t));if(fg){const st=fg.c==='a'?'b':'a';fn++;C[st].f++;if(st===w)C[st].fw++}
+    cum.push(C.a.w/(C.a.w+C.b.w))}
+  const ra=Math.round(C.a.w/n*100),d=Math.abs(C.a.w-C.b.w),pv=binP(C.a.w,n),pc=pv<.01?'<1':String(Math.round(pv*100));
+  const verdict=n<10?tt('rwFew',n):!d?tt('rwEven',n):pv<.05?tt('rwSig',TN(C.a.w>C.b.w?'a':'b'),pc):tt('rwNot',d,n,pc);
+  const row=(l,a,b)=>`<span>${l}</span><b>${a}</b><b>${b}</b>`,pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  const rows=[row(tt('rwWins'),C.a.w,C.b.w),row(tt('rwGoals'),nf(C.a.g),nf(C.b.g)),row(tt('rwGpm'),f1(C.a.g/n),f1(C.b.g/n))];
+  if(fn)rows.push(row(tt('rwFirst'),pct(C.a.f,fn),pct(C.b.f,fn)),row(tt('rwFirstWin'),pct(C.a.fw,C.a.f),pct(C.b.fw,C.b.f)));
+  rows.push(row(tt('rwPush'),C.a.pn?f1(C.a.p/C.a.pn):'–',C.b.pn?f1(C.b.p/C.b.pn):'–'),row(tt('rwEgg'),C.a.egg,C.b.egg),row(tt('rwOt'),C.a.ot,C.b.ot));
+  let svg='';if(n>=2){const W=300,H=100,X=i=>(i/(n-1)*W).toFixed(1),Y=v=>(H-v*H).toFixed(1),pts=cum.map((v,i)=>X(i)+','+Y(v)).join(' ');
+    svg=`<h3 style="margin:14px 0 0">${tt('rwDev')}</h3><div class="rwcw"><span style="top:0">100%</span><span style="top:50%">50%</span><span style="top:100%">0%</span><svg class="rwc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tt('rwDevHint'))}"><rect x="0" y="0" width="${W}" height="50" fill="var(--redbg)"/><rect x="0" y="50" width="${W}" height="50" fill="var(--card)"/><line x1="0" x2="${W}" y1="50" y2="50" stroke="var(--mut)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/><polyline points="${pts}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><p class="hint" style="margin:0">${tt('rwDevHint')} (${dShort(L[0].at)} – ${dShort(L[n-1].at)})</p>`}
+  const S=L.slice(-30);
+  $('#rw').innerHTML=`<div class="rwb" role="img" aria-label="${esc(TN('a')+' '+C.a.w+', '+TN('b')+' '+C.b.w)}"><span class="r" style="width:${Math.max(ra,C.a.w?12:0)}%">${TN('a')} ${C.a.w}</span><span class="h">${C.b.w} ${TN('b')}</span></div>
+  <div class="rwv">${esc(verdict)}</div>
+  <div class="rwt"><span></span><span class="hd r">${TN('a')}</span><span class="hd">${TN('b')}</span>${rows.join('')}</div>
+  ${svg}<div class="strip" aria-hidden="true">${S.map(m=>{const q=mScore(m);return`<i class="${q.b>q.a?'w':''}"></i>`}).join('')}</div><p class="hint" style="margin:0">${tt('rwLast',S.length)}</p>`}
 function chart(x){const L=x.ms.slice(0,15).reverse(),v=L.map(r=>(r.m.fri||[]).includes(openP)?0:+(r.m.push?.[openP])||0),mx=Math.max(1,...v);
   return`<div class="chart" role="img" aria-label="${tt('pushPerMatch')}">${L.map((r,i)=>`<i class="${r.won?'w':''}" style="height:${Math.max(3,v[i]/mx*100)}%" title="${dShort(r.m.at)}: ${v[i]}"></i>`).join('')}<span class="avg" style="bottom:${x.avg/mx*100}%"></span></div>`}
 function renderEdit(){const m=matches.find(x=>x.id===openE);if(!m){openE=null;return false}const q=mScore(m),base=m.calc||Object.assign({},m.push,m.owe||{});
@@ -699,7 +732,7 @@ function renderSheet(S){const sh=$('#sheet');sh.hidden=!(openP||openE||openPE||o
   const best=(o,low)=>{const e=Object.entries(o).filter(([,r])=>r.n>=2).sort((p,q)=>low?(p[1].w/p[1].n-q[1].w/q[1].n)||q[1].n-p[1].n:(q[1].w/q[1].n-p[1].w/p[1].n)||q[1].n-p[1].n)[0];return e?`${esc(nm(e[0]))}<br><small class="hint">${tt('winsOfN',e[1].w,e[1].n)}</small>`:`<span class="hint">${tt('min2')}</span>`};
   $('#sbody').innerHTML=`<div class="shd"><span class="pn">${av(openP,'l')}<h3 id="sname">${esc(nm(openP))}</h3></span><button id="sClose">${tt('close')}</button></div><div class="bar" style="margin-top:8px"><button class="photo" id="photoBtn">${tt(players[openP]?.photo?'changePhoto':'addPhoto')}</button><button class="photo" id="peOpen">${tt('editPush')}</button></div><p class="hint" style="margin:8px 0 0">${tt('statsPl',pl)}</p>
   <div class="g2">${[[x.pts,tt('ptsPer',f1(x.ppk))],[x.n,tt('k_matches')],[Math.round(x.wr)+'%',tt('winsW',x.w)],[nf(x.push),tt('pushups')],[f1(x.avg),tt('avgPer')],[MXo.mx??'–',tt('maxInRow')]].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-  <h2>${tt('form')}</h2>${chart(x)}<p class="hint">${tt('formHint',Math.min(15,x.ms.length))}</p><div class="kv"><span>${tt('curStreak')}</span><b>${x.cur}</b></div><div class="kv"><span>${tt('longestStreak')}</span><b>${x.best}</b></div><div class="kv"><span>${tt('otMatches')}</span><b>${x.ot?tt('wonLost',x.otW,x.otL):'0'}</b></div>
+  <h2>${tt('form')}</h2>${chart(x)}<p class="hint">${tt('formHint',Math.min(15,x.ms.length))}</p><div class="kv"><span>${tt('curStreak')}</span><b>${x.cur}</b></div><div class="kv"><span>${tt('longestStreak')}</span><b>${x.best}</b></div><div class="kv"><span>${tt('asRed')}</span><b>${tt('rwPl',x.cw.a,x.cn.a)}</b></div><div class="kv"><span>${tt('asWhite')}</span><b>${tt('rwPl',x.cw.b,x.cn.b)}</b></div><div class="kv"><span>${tt('otMatches')}</span><b>${x.ot?tt('wonLost',x.otW,x.otL):'0'}</b></div>
   <h2>${tt('mishaps')}</h2><p class="hint" style="margin:0">${tt('tapWhich')}</p>${UK.map(k=>{const l=tt('u_'+k);const v=x[k],o=openK===k&&v>0;return`<button class="kv" data-pk="${k}" aria-expanded="${o}" ${v?'':'disabled'}><span>${l}</span><b>${k==='fri'?tt('nMatches',v):v}<span class="cv" aria-hidden="true">›</span></b></button>${o?`<div class="acc">${x.ms.map(r=>({r,c:ucnt(r.m,k,openP,r.won)})).filter(z=>z.c>0).map(({r,c})=>{const q=mScore(r.m),t=r.m.a.includes(openP)?'a':'b',o2=t==='a'?'b':'a';return`<button class="mi" data-md="${esc(r.m.id)}"><span>${dShort(r.m.at)} · ${q[t]}–${q[o2]} ${tt(r.won?'winLc':'lossLc')}<small>${esc(tt('withVs',r.m[t].filter(z=>z!==openP).length?names(r.m[t].filter(z=>z!==openP)):tt('nobody'),names(r.m[o2])))}</small></span><b>${['egg','eggW','fri'].includes(k)?'›':c+'× ›'}</b></button>`}).join('')}</div>`:''}`}).join('')}<div class="kv"><span>${tt('gaPer')}</span><b>${f1(x.ga/x.n)}</b></div>
   ${FEAT.pos&&x.nPos?`<h2>${tt('posSec')}</h2><p class="hint" style="margin:0">${tt('posN',x.nPos)}</p><div class="kv"><span>${tt('m_gs')}<br><small class="hint">${tt('gsLine',x.gsA,x.gsD)}</small></span><b>${x.gs}</b></div><div class="kv"><span>${tt('gaDef')}<br><small class="hint">${tt('perM',f1(x.gaD/x.nPos))}</small></span><b>${x.gaD}</b></div><div class="kv"><span>${tt('gaAtt')}<br><small class="hint">${tt('perM',f1(x.gaA/x.nPos))}</small></span><b>${x.gaA}</b></div>`:''}
   ${mxSec(openP)}
@@ -855,7 +888,7 @@ const setX=l=>{maxes=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.p&&+x.n>0&&+x.
 const setR=r=>{rules={...DEF};if(r)for(const k in DEF)if(Number.isFinite(r[k]))rules[k]=r[k]};
 const API='https://script.google.com/macros/s/AKfycbx7FYWWVD9NtMFAtSIASqvK71lPaCKH5cQqTcAciHbwoO0tschkLcv6XBET-JQV6EqmdA/exec';
 const GAS=!!(window.google&&google.script&&google.script.run),REMOTE=!GAS&&/\.github\.io$/.test(location.hostname);
-const VER='27';
+const VER='28';
 /* Hjemskærm-appen på iPhone genåbner den gamle side uden at hente den igen. Tjek om der er en nyere version, og hent den så. */
 if(REMOTE){const busy=()=>!$('#sheet').hidden||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
   const vc=async force=>{try{const t=await(await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER='([^']+)'/);
